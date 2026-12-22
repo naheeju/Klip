@@ -4,6 +4,11 @@ import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.klip.app.core.transport.KlipTransport
+import com.klip.app.feature.clipboard.data.AndroidClipboard
+import com.klip.app.feature.clipboard.data.WsIncomingClips
+import com.klip.app.feature.clipboard.domain.IncomingClips
+import com.klip.app.feature.clipboard.domain.LocalClipboard
+import com.klip.app.feature.clipboard.domain.usecase.SyncIncomingClips
 import com.klip.app.feature.pairing.data.KeystoreCipher
 import com.klip.app.feature.pairing.data.PairingRepositoryImpl
 import com.klip.app.feature.pairing.data.SecretCipher
@@ -49,4 +54,10 @@ val pairingModule = module {
     factoryOf(::ObserveConnection)
     factoryOf(::ObservePairedLaptop)
     viewModelOf(::PairingViewModel)
+}
+
+val clipboardModule = module {
+    single<IncomingClips> { WsIncomingClips(get()) }
+    single<LocalClipboard> { AndroidClipboard(androidContext()) }
+    factoryOf(::SyncIncomingClips)
 }

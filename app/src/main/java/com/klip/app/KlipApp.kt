@@ -1,8 +1,10 @@
 package com.klip.app
 
 import android.app.Application
+import com.klip.app.core.di.clipboardModule
 import com.klip.app.core.di.coreModule
 import com.klip.app.core.di.pairingModule
+import com.klip.app.feature.clipboard.domain.usecase.SyncIncomingClips
 import com.klip.app.feature.pairing.domain.usecase.ConnectToLaptop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -14,8 +16,10 @@ class KlipApp : Application() {
         super.onCreate()
         val koin = startKoin {
             androidContext(this@KlipApp)
-            modules(coreModule, pairingModule)
+            modules(coreModule, pairingModule, clipboardModule)
         }.koin
+
+        koin.get<CoroutineScope>().launch { koin.get<SyncIncomingClips>()() }
 
         // Reconnect to the saved laptop whenever the app process starts.
         // M5 moves this into a foreground service.

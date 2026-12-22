@@ -2,7 +2,11 @@ package com.klip.app.core.transport
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +40,14 @@ class KlipTransport(
 
     private val _state = MutableStateFlow<TransportState>(TransportState.Idle)
     val state: StateFlow<TransportState> = _state.asStateFlow()
+
+    private val _texts = MutableSharedFlow<String>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /** Text frames pushed by the laptop. Only the latest one matters. */
+    val texts: SharedFlow<String> = _texts.asSharedFlow()
 
     private val lock = Any()
     private val sessions = AtomicInteger()
@@ -187,11 +199,19 @@ class KlipTransport(
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
-            if (Protocol.decode(text) !is ServerMessage.Hello) return
+            val message = Protocol.decode(text)
             synchronized(lock) {
                 if (activeSession != id) return
-                backoff.reset()
-                _state.value = TransportState.Connected
+                when (message) {
+                    is ServerMessage.Hello -> {
+                        backoff.reset()
+                        _state.value = TransportState.Connected
+                    }
+
+                    is ServerMessage.Text -> _texts.tryEmit(message.text)
+                    else -> Unit
+                }
+                Unit
             }
         }
 

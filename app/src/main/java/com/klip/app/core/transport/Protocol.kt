@@ -6,6 +6,8 @@ import org.json.JSONObject
 internal sealed interface ServerMessage {
     /** The laptop accepted us. [secret] is set only on first pairing. */
     data class Hello(val secret: String?) : ServerMessage
+    /** Text copied on the laptop. */
+    data class Text(val text: String) : ServerMessage
     data class Ack(val hash: String, val status: String) : ServerMessage
     data class Error(val code: String, val message: String) : ServerMessage
     data object Unknown : ServerMessage
@@ -34,6 +36,7 @@ internal object Protocol {
         val json = JSONObject(text)
         when (json.optString("type")) {
             "hello" -> ServerMessage.Hello(json.optString("secret").ifEmpty { null })
+            "text" -> ServerMessage.Text(json.optString("text"))
             "ack" -> ServerMessage.Ack(json.optString("hash"), json.optString("status"))
             "error" -> ServerMessage.Error(json.optString("code"), json.optString("message"))
             else -> ServerMessage.Unknown
