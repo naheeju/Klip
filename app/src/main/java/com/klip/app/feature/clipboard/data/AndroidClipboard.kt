@@ -15,11 +15,18 @@ class AndroidClipboard(private val context: Context) : LocalClipboard {
 
     private val manager = context.getSystemService(ClipboardManager::class.java)
 
-    override fun readCopiedText(): String? {
+    private val images = ClipImageReader(context.contentResolver)
+
+    override suspend fun readCopied(): ClipItem? {
         val clip = manager.primaryClip ?: return null
         // Skipping our own label stops laptop clips from being echoed back.
         if (clip.description.label == LABEL || clip.itemCount == 0) return null
-        return clip.getItemAt(0).text?.toString()?.takeIf { it.isNotEmpty() }
+        val item = clip.getItemAt(0)
+        // Copied images arrive as a content URI, not as text.
+        item.uri?.let { uri ->
+            if (images.isImage(uri)) return images.read(uri)?.let { ClipItem.Image(it) }
+        }
+        return item.text?.toString()?.takeIf { it.isNotEmpty() }?.let { ClipItem.Text(it) }
     }
 
     override suspend fun write(clip: ClipItem) {

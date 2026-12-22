@@ -12,8 +12,11 @@ interface IncomingClips {
 interface LocalClipboard {
     suspend fun write(clip: ClipItem)
 
-    /** Text the user copied here. Null for other content and for what klip wrote. */
-    fun readCopiedText(): String?
+    /**
+     * The text or image the user copied here. Null for other content, for what
+     * klip wrote, and for content that cannot be read.
+     */
+    suspend fun readCopied(): ClipItem?
 }
 
 /** Signals that something was copied on this phone. */

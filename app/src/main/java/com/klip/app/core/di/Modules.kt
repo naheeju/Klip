@@ -9,7 +9,7 @@ import com.klip.app.feature.clipboard.data.LogcatCopyDetector
 import com.klip.app.feature.clipboard.data.MediaStoreScreenshots
 import com.klip.app.feature.clipboard.domain.CopyDetector
 import com.klip.app.feature.clipboard.domain.usecase.ObserveCopies
-import com.klip.app.feature.clipboard.domain.usecase.SendCopiedText
+import com.klip.app.feature.clipboard.domain.usecase.SendCopiedClip
 import com.klip.app.feature.clipboard.data.WsClipLink
 import com.klip.app.feature.clipboard.domain.ClipSender
 import com.klip.app.feature.clipboard.domain.ScreenshotSource
@@ -72,7 +72,7 @@ val clipboardModule = module {
     factoryOf(::SendScreenshots)
     single<CopyDetector> { LogcatCopyDetector(androidContext()) }
     factoryOf(::ObserveCopies)
-    factoryOf(::SendCopiedText)
+    factoryOf(::SendCopiedClip)
     single<LocalClipboard> { AndroidClipboard(androidContext()) }
     factoryOf(::SyncIncomingClips)
 }
