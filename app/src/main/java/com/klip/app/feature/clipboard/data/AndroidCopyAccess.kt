@@ -29,9 +29,13 @@ class AndroidCopyAccess(private val context: Context) : CopyAccess {
 
     override suspend fun setUpWithRoot(): RootSetup = withContext(Dispatchers.IO) {
         val pkg = context.packageName
+        // No READ_LOGS grant here: LogcatCopyDetector reads logs as root (`su -c
+        // logcat`), which never checks this app's own permission. READ_LOGS maps to
+        // the "log" Linux GID, which only applies to a process at fork time, so
+        // granting it makes the OS kill and respawn this app immediately — the
+        // force-close we're trying to avoid. Leave that grant to the ADB path.
         // The last three only help HyperOS and Doze; other ROMs may reject them.
         val script = """
-            pm grant $pkg android.permission.READ_LOGS &&
             appops set $pkg SYSTEM_ALERT_WINDOW allow || exit 1
             dumpsys deviceidle whitelist +$pkg
             appops set $pkg 10008 allow
