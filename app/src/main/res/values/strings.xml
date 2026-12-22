@@ -64,4 +64,5 @@
     <string name="help_adb_steps">1. Nyalain USB debugging, terus colok ke komputer.\n2. Jalanin perintah di bawah ini.\n3. Buka klip dan izinin akses log perangkat.</string>
     <string name="copy_no_root">Belum dapet akses root. Izinin Klip di aplikasi root manager kamu, terus coba lagi ya.</string>
     <string name="copy_root_failed">Gagal aktifin pakai root. Cek logcat dengan tag klip.</string>
+    <string name="copy_root_active">Udah aktif pakai root. Gak perlu ngapa-ngapain lagi, termasuk abis HP restart.</string>
 </resources>

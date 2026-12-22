@@ -137,6 +137,7 @@ private fun CopySetupCard(state: CopySetupUiState, pkg: String, onRootSetup: () 
         CopyHelpSheet(
             pkg = pkg,
             working = state.working,
+            rootActive = onRoot,
             onRootSetup = {
                 showHelp = false
                 onRootSetup()
@@ -151,6 +152,7 @@ private fun CopySetupCard(state: CopySetupUiState, pkg: String, onRootSetup: () 
 private fun CopyHelpSheet(
     pkg: String,
     working: Boolean,
+    rootActive: Boolean,
     onRootSetup: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -162,26 +164,54 @@ private fun CopyHelpSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.copy_help), style = MaterialTheme.typography.titleLarge)
-            HelpSection(R.string.help_root_title, R.string.help_root_steps) {
-                Button(
-                    onClick = onRootSetup,
-                    enabled = !working,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.copy_root_button))
+            if (rootActive) {
+                RootActiveSection()
+            } else {
+                HelpSection(R.string.help_root_title, R.string.help_root_steps) {
+                    Button(
+                        onClick = onRootSetup,
+                        enabled = !working,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.copy_root_button))
+                    }
+                }
+                HelpSection(R.string.help_adb_title, R.string.help_adb_steps) {
+                    SelectionContainer {
+                        Text(
+                            "adb shell pm grant $pkg android.permission.READ_LOGS\n\n" +
+                                "adb shell appops set $pkg SYSTEM_ALERT_WINDOW allow\n\n" +
+                                "adb shell am force-stop $pkg",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                    }
                 }
             }
-            HelpSection(R.string.help_adb_title, R.string.help_adb_steps) {
-                SelectionContainer {
-                    Text(
-                        "adb shell pm grant $pkg android.permission.READ_LOGS\n\n" +
-                            "adb shell appops set $pkg SYSTEM_ALERT_WINDOW allow\n\n" +
-                            "adb shell am force-stop $pkg",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                }
-            }
+        }
+    }
+}
+
+// Root is already set up: nothing left to tap, and the ADB steps would be
+// misleading busywork at this point, so the sheet shows status instead of steps.
+@Composable
+private fun RootActiveSection() {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(stringResource(R.string.copy_root_active), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
