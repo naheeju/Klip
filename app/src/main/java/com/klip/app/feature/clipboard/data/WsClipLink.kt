@@ -19,6 +19,9 @@ class WsClipLink(private val transport: KlipTransport) : IncomingClips, ClipSend
         }
     }
 
-    override fun send(image: ClipItem.Image): Boolean = transport.sendImage(image.bytes)
-        .also { Log.d("klip", "image of ${image.bytes.size} bytes queued=$it") }
+    override fun send(clip: ClipItem): Boolean = when (clip) {
+        is ClipItem.Text -> transport.sendText(clip.text)
+        is ClipItem.Image -> transport.sendImage(clip.bytes)
+            .also { Log.d("klip", "image of ${clip.bytes.size} bytes queued=$it") }
+    }
 }

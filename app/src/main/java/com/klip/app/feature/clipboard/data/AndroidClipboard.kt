@@ -15,15 +15,26 @@ class AndroidClipboard(private val context: Context) : LocalClipboard {
 
     private val manager = context.getSystemService(ClipboardManager::class.java)
 
+    override fun readCopiedText(): String? {
+        val clip = manager.primaryClip ?: return null
+        // Skipping our own label stops laptop clips from being echoed back.
+        if (clip.description.label == LABEL || clip.itemCount == 0) return null
+        return clip.getItemAt(0).text?.toString()?.takeIf { it.isNotEmpty() }
+    }
+
     override suspend fun write(clip: ClipItem) {
         // A failed write must not stop the sync. The content is never logged.
         runCatching {
             val data = when (clip) {
-                is ClipItem.Text -> ClipData.newPlainText("klip", clip.text)
+                is ClipItem.Text -> ClipData.newPlainText(LABEL, clip.text)
                 is ClipItem.Image -> imageData(clip.bytes)
             }
             withContext(Dispatchers.Main) { manager.setPrimaryClip(data) }
         }.onFailure { Log.w("klip", "could not write the clipboard: ${it.javaClass.simpleName}") }
+    }
+
+    private companion object {
+        const val LABEL = "klip"
     }
 
     /** Images are pasted by URI, so only the latest one is kept in the cache. */
@@ -33,6 +44,6 @@ class AndroidClipboard(private val context: Context) : LocalClipboard {
         // A new name each time, so apps do not show a cached older image.
         val file = File(dir, "clip-${System.currentTimeMillis()}.png").apply { writeBytes(bytes) }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.clips", file)
-        ClipData.newUri(context.contentResolver, "klip", uri)
+        ClipData.newUri(context.contentResolver, LABEL, uri)
     }
 }

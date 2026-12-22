@@ -51,6 +51,18 @@ class KlipTransport(
     /** Content pushed by the laptop. Only the latest one matters. */
     val frames: SharedFlow<Frame> = _frames.asSharedFlow()
 
+    /** Sends text if connected. The laptop accepts at most 1 MiB. */
+    fun sendText(text: String): Boolean = synchronized(lock) {
+        val ws = current
+        if (ws == null || _state.value != TransportState.Connected ||
+            text.encodeToByteArray().size > MAX_TEXT_BYTES
+        ) {
+            false
+        } else {
+            ws.send(Protocol.encodeText(text))
+        }
+    }
+
     /** Sends an image if connected. Returns false if it could not be queued. */
     fun sendImage(bytes: ByteArray): Boolean = synchronized(lock) {
         val ws = current
@@ -276,6 +288,7 @@ class KlipTransport(
 
     private companion object {
         const val NORMAL_CLOSE = 1000
+        const val MAX_TEXT_BYTES = 1 shl 20
         const val MAX_QUEUE_BYTES = 16L * 1024 * 1024 - 1024
         const val PING_INTERVAL_S = 30L
 

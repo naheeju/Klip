@@ -40,6 +40,12 @@ internal object Protocol {
         put("len", length)
     }.toString()
 
+    fun encodeText(text: String): String = JSONObject().apply {
+        put("v", VERSION)
+        put("type", "text")
+        put("text", text)
+    }.toString()
+
     fun decode(text: String): ServerMessage = try {
         val json = JSONObject(text)
         when (json.optString("type")) {

@@ -11,6 +11,14 @@ interface IncomingClips {
 /** The clipboard of this phone. */
 interface LocalClipboard {
     suspend fun write(clip: ClipItem)
+
+    /** Text the user copied here. Null for other content and for what klip wrote. */
+    fun readCopiedText(): String?
+}
+
+/** Signals that something was copied on this phone. */
+interface CopyDetector {
+    val copies: Flow<Unit>
 }
 
 /** Screenshots taken on this phone, as encoded image bytes. */
@@ -19,5 +27,5 @@ interface ScreenshotSource {
 }
 
 interface ClipSender {
-    fun send(image: ClipItem.Image): Boolean
+    fun send(clip: ClipItem): Boolean
 }
