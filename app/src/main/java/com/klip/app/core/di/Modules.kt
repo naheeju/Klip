@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
 val coreModule = module {
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     single { OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).build() }
-    single { KlipTransport(get()) }
+    single { KlipTransport(get(), get()) }
 }
 
 val pairingModule = module {

@@ -1,8 +1,12 @@
 package com.klip.app.core.transport
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl
@@ -22,9 +26,13 @@ import kotlin.time.Duration.Companion.milliseconds
  * nothing about features.
  *
  * [pair] is a one-shot exchange on its own socket. [connect] keeps one
- * long-lived socket whose progress is published in [state].
+ * long-lived socket whose progress is published in [state]. While the laptop is
+ * unreachable it is retried with exponential backoff, until [disconnect].
  */
-class KlipTransport(private val client: OkHttpClient) {
+class KlipTransport(
+    private val client: OkHttpClient,
+    private val scope: CoroutineScope,
+) {
 
     private val _state = MutableStateFlow<TransportState>(TransportState.Idle)
     val state: StateFlow<TransportState> = _state.asStateFlow()
@@ -33,6 +41,8 @@ class KlipTransport(private val client: OkHttpClient) {
     private val sessions = AtomicInteger()
     private var activeSession = 0
     private var current: WebSocket? = null
+    private var retry: Job? = null
+    private val backoff = Backoff()
 
     /**
      * Pairs this device with the laptop that shows [hello]'s token.
@@ -94,64 +104,106 @@ class KlipTransport(private val client: OkHttpClient) {
 
     /** Connects with a paired device's secret, replacing any earlier connection. */
     fun connect(endpoint: Endpoint, hello: Hello) {
-        val id = sessions.incrementAndGet()
-        val old = synchronized(lock) {
-            activeSession = id
-            current.also { current = null }
+        val id = synchronized(lock) {
+            retry?.cancel()
+            retry = null
+            backoff.reset()
+            startSession()
         }
-        old?.cancel()
-        _state.value = TransportState.Connecting
+        open(id, endpoint, hello)
+    }
 
+    fun disconnect() {
+        synchronized(lock) {
+            retry?.cancel()
+            retry = null
+            backoff.reset()
+            activeSession = sessions.incrementAndGet()
+            current?.cancel()
+            current = null
+            _state.value = TransportState.Idle
+        }
+    }
+
+    /** Makes a new session the active one and drops the old socket. Call with [lock] held. */
+    private fun startSession(): Int {
+        activeSession = sessions.incrementAndGet()
+        current?.cancel()
+        current = null
+        _state.value = TransportState.Connecting
+        return activeSession
+    }
+
+    private fun open(id: Int, endpoint: Endpoint, hello: Hello) {
         val ws = client.pinnedTo(endpoint.fingerprint)
             .newBuilder()
             .pingInterval(PING_INTERVAL_S, TimeUnit.SECONDS)
             .build()
-            .newWebSocket(request(endpoint), Session(id, hello))
+            .newWebSocket(request(endpoint), Session(id, endpoint, hello))
 
-        val stale = synchronized(lock) {
+        synchronized(lock) {
             if (activeSession == id) {
                 current = ws
-                false
             } else {
-                true
+                ws.cancel()
+            }
+            Unit
+        }
+    }
+
+    /**
+     * Publishes why session [id] ended and, if the laptop was merely unreachable,
+     * schedules another attempt. Other reasons need the user, so they are final.
+     */
+    private fun fail(id: Int, reason: FailureReason, endpoint: Endpoint, hello: Hello) {
+        synchronized(lock) {
+            if (activeSession != id) return
+            _state.value = TransportState.Failed(reason)
+            // One socket can report its end twice; keep a single pending retry.
+            if (reason != FailureReason.Unreachable || retry != null) return
+
+            val wait = backoff.next()
+            retry = scope.launch {
+                delay(wait)
+                val next = synchronized(lock) {
+                    // connect() or disconnect() may have taken over while we slept.
+                    if (activeSession != id) return@launch
+                    retry = null
+                    startSession()
+                }
+                open(next, endpoint, hello)
             }
         }
-        if (stale) ws.cancel()
     }
 
-    fun disconnect() {
-        val old = synchronized(lock) {
-            activeSession = sessions.incrementAndGet()
-            current.also { current = null }
-        }
-        old?.cancel()
-        _state.value = TransportState.Idle
-    }
-
-    private inner class Session(private val id: Int, private val hello: Hello) :
-        WebSocketListener() {
-        private fun isActive() = synchronized(lock) { activeSession == id }
+    private inner class Session(
+        private val id: Int,
+        private val endpoint: Endpoint,
+        private val hello: Hello,
+    ) : WebSocketListener() {
 
         override fun onOpen(webSocket: WebSocket, response: Response) {
             webSocket.send(Protocol.encodeHello(hello))
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
-            if (!isActive()) return
-            if (Protocol.decode(text) is ServerMessage.Hello) _state.value =
-                TransportState.Connected
+            if (Protocol.decode(text) !is ServerMessage.Hello) return
+            synchronized(lock) {
+                if (activeSession != id) return
+                backoff.reset()
+                _state.value = TransportState.Connected
+            }
         }
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
             webSocket.close(NORMAL_CLOSE, null)
-            if (isActive()) _state.value = TransportState.Failed(closeReason(code))
+            fail(id, closeReason(code), endpoint, hello)
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            if (!isActive()) return
-            _state.value = TransportState.Failed(
-                if (t.isPinMismatch()) FailureReason.PinMismatch else FailureReason.Unreachable,
-            )
+            val reason =
+                if (t.isPinMismatch()) FailureReason.PinMismatch else FailureReason.Unreachable
+            fail(id, reason, endpoint, hello)
         }
     }
 
