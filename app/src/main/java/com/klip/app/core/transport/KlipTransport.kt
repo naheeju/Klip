@@ -91,7 +91,8 @@ class KlipTransport(
      * is not reading while it waits for that confirmation.
      */
     suspend fun pair(endpoint: Endpoint, hello: Hello): PairOutcome =
-        withTimeoutOrNull(PAIR_TIMEOUT_MS.milliseconds) { awaitPairing(endpoint, hello) } ?: PairOutcome.Timeout
+        withTimeoutOrNull(PAIR_TIMEOUT_MS.milliseconds) { awaitPairing(endpoint, hello) }
+            ?: PairOutcome.Timeout
 
     private suspend fun awaitPairing(endpoint: Endpoint, hello: Hello): PairOutcome =
         suspendCancellableCoroutine { cont ->

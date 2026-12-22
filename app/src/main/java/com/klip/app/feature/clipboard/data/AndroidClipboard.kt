@@ -53,7 +53,9 @@ class AndroidClipboard(private val context: Context) : LocalClipboard {
         val dir = File(context.cacheDir, "clips").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         // A new name each time, so apps do not show a cached older image.
-        val file = File(dir, "clip-${System.currentTimeMillis()}.${extension(bytes)}").apply { writeBytes(bytes) }
+        val file = File(dir, "clip-${System.currentTimeMillis()}.${extension(bytes)}").apply {
+            writeBytes(bytes)
+        }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.clips", file)
         ClipData.newUri(context.contentResolver, LABEL, uri)
     }

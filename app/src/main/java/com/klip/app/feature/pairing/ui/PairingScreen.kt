@@ -80,10 +80,17 @@ fun PairingScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
             )
-            Button(onClick = onScan, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Button(onClick = onScan, modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)) {
                 ButtonLabel(R.drawable.ic_qr, R.string.pairing_scan)
             }
-            FilledTonalButton(onClick = onPaste, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            FilledTonalButton(
+                onClick = onPaste,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+            ) {
                 ButtonLabel(R.drawable.ic_link, R.string.pairing_paste)
             }
             ErrorText(state.error)
@@ -152,10 +159,14 @@ private fun LaptopCard(
                         painterResource(R.drawable.ic_laptop),
                         contentDescription = null,
                         tint = status,
-                        modifier = Modifier.padding(14.dp).size(28.dp),
+                        modifier = Modifier
+                            .padding(14.dp)
+                            .size(28.dp),
                     )
                 }
-                Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                Column(Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp)) {
                     Text(laptop.name, style = MaterialTheme.typography.titleLarge)
                     Text(laptop.address, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -172,7 +183,9 @@ private fun LaptopCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(Modifier.size(8.dp).background(status, CircleShape))
+                    Box(Modifier
+                        .size(8.dp)
+                        .background(status, CircleShape))
                     Text(stringResource(link.label()), style = MaterialTheme.typography.labelLarge)
                 }
             }
@@ -194,7 +207,9 @@ private fun LaptopCard(
                 }) { Text(stringResource(R.string.pairing_forget)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmForget = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = {
+                    confirmForget = false
+                }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

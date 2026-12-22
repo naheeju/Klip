@@ -4,7 +4,7 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
 import kotlin.math.sqrt
+import androidx.core.graphics.scale
 
 /**
  * Reads a copied image in a form the laptop can paste. Upright PNG and JPEG
@@ -21,7 +22,7 @@ import kotlin.math.sqrt
 internal class ClipImageReader(private val resolver: ContentResolver) {
 
     fun isImage(uri: Uri): Boolean = uri.scheme == ContentResolver.SCHEME_CONTENT &&
-        runCatching { resolver.getType(uri) }.getOrNull()?.startsWith("image/") == true
+            runCatching { resolver.getType(uri) }.getOrNull()?.startsWith("image/") == true
 
     /** Null if the image cannot be read or decoded. */
     suspend fun read(uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
@@ -70,11 +71,9 @@ internal class ClipImageReader(private val resolver: ContentResolver) {
             val out = ByteArrayOutputStream()
             if (!bitmap.compress(format, JPEG_QUALITY, out)) return null
             if (out.size() <= MAX_SEND_BYTES) return out.toByteArray()
-            bitmap = Bitmap.createScaledBitmap(
-                bitmap,
+            bitmap = bitmap.scale(
                 (bitmap.width * SHRINK).toInt().coerceAtLeast(1),
                 (bitmap.height * SHRINK).toInt().coerceAtLeast(1),
-                true,
             )
         }
         return null

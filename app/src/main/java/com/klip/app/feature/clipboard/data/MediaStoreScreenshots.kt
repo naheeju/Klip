@@ -63,7 +63,7 @@ class MediaStoreScreenshots(context: Context) : ScreenshotSource {
         images,
         arrayOf(MediaStore.Images.Media._ID),
         "${MediaStore.Images.Media.DATE_ADDED} >= ? AND ${MediaStore.Images.Media._ID} > ? " +
-            "AND ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?",
+                "AND ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?",
         arrayOf(since.toString(), afterId.toString(), "%Screenshots%"),
         "${MediaStore.Images.Media._ID} DESC",
     )?.use { if (it.moveToFirst()) it.getLong(0) else null }

@@ -5,6 +5,17 @@ import android.graphics.BitmapFactory
 import android.text.format.DateFormat
 import android.text.format.Formatter
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,9 +101,10 @@ fun historyContent(viewModel: HistoryViewModel = koinViewModel()): LazyListScope
             val bottom = if (index == state.entries.lastIndex) 24.dp else 6.dp
             HistoryRow(
                 entry = entry,
-                shape = RoundedCornerShape(top, top, bottom, bottom),
+                top = top,
+                bottom = bottom,
                 onCopy = { viewModel.onCopy(entry) },
-                modifier = Modifier.padding(bottom = 2.dp),
+                modifier = Modifier.padding(bottom = 3.dp),
             )
         }
     }
@@ -101,7 +113,8 @@ fun historyContent(viewModel: HistoryViewModel = koinViewModel()): LazyListScope
 @Composable
 private fun HistoryRow(
     entry: HistoryEntry,
-    shape: RoundedCornerShape,
+    top: Dp,
+    bottom: Dp,
     onCopy: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -119,14 +132,34 @@ private fun HistoryRow(
         ClipSource.Laptop -> R.string.history_from_laptop
     }
 
+    val haptics = LocalHapticFeedback.current
+    val interactions = remember { MutableInteractionSource() }
+    val pressed = rememberPressed(interactions)
+    val bounce = spring<Float>(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)
+    val morph = spring<Dp>(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)
+    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, bounce, label = "scale")
+    val topCorner by animateDpAsState(if (pressed) PRESSED_CORNER else top, morph, label = "top")
+    val bottomCorner by animateDpAsState(
+        if (pressed) PRESSED_CORNER else bottom,
+        morph,
+        label = "bottom"
+    )
+
     Surface(
         onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
             onCopy()
             copied = true
         },
-        shape = shape,
+        shape = RoundedCornerShape(topCorner, topCorner, bottomCorner, bottomCorner),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth(),
+        interactionSource = interactions,
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
     ) {
         Row(
             Modifier.padding(16.dp),
@@ -163,6 +196,32 @@ private fun HistoryRow(
         }
     }
 }
+
+/**
+ * Like collectIsPressedAsState, but a quick tap stays pressed long enough for
+ * the animation to be seen.
+ */
+@Composable
+private fun rememberPressed(interactions: InteractionSource): Boolean {
+    var pressed by remember { mutableStateOf(false) }
+    LaunchedEffect(interactions) {
+        interactions.interactions.collect {
+            when (it) {
+                is PressInteraction.Press -> pressed = true
+                is PressInteraction.Release -> {
+                    delay(MIN_PRESS_MILLIS.milliseconds)
+                    pressed = false
+                }
+
+                is PressInteraction.Cancel -> pressed = false
+            }
+        }
+    }
+    return pressed
+}
+
+private val PRESSED_CORNER = 32.dp
+private const val MIN_PRESS_MILLIS = 110L
 
 /** A thumbnail for images, an icon for text. */
 @Composable

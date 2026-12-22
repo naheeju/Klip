@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  */
 class LogcatCopyDetector(private val context: Context) : CopyDetector {
 
-    override val copies: Flow<Unit> = callbackFlow<Unit> {
+    override val copies: Flow<Unit> = callbackFlow {
         if (context.checkSelfPermission(Manifest.permission.READ_LOGS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
@@ -47,5 +47,5 @@ class LogcatCopyDetector(private val context: Context) : CopyDetector {
             process.destroy()
             manager.removePrimaryClipChangedListener(listener)
         }
-    }.flowOn(Dispatchers.Main).conflate()
+    }.flowOn(Dispatchers.IO).conflate()
 }

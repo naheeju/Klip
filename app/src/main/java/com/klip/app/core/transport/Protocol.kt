@@ -6,8 +6,10 @@ import org.json.JSONObject
 internal sealed interface ServerMessage {
     /** The laptop accepted us. [secret] is set only on first pairing. */
     data class Hello(val secret: String?) : ServerMessage
+
     /** Text copied on the laptop. */
     data class Text(val text: String) : ServerMessage
+
     /** An image follows as one binary frame. */
     data object Image : ServerMessage
     data class Ack(val hash: String, val status: String) : ServerMessage
