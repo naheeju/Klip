@@ -64,6 +64,7 @@ fun PairingScreen(
     onForget: () -> Unit,
     pairedContent: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
+    pairedModifier: Modifier = Modifier,
 ) {
     val laptop = state.laptop
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -114,7 +115,8 @@ fun PairingScreen(
             LazyColumn(
                 Modifier
                     .fillMaxSize()
-                    .padding(inner),
+                    .padding(inner)
+                    .then(pairedModifier),
                 contentPadding = PaddingValues(16.dp),
             ) {
                 item(key = "laptop") {

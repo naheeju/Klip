@@ -15,6 +15,7 @@ import org.koin.androidx.compose.koinViewModel
 fun PairingRoute(
     pairedContent: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
+    pairedModifier: Modifier = Modifier,
     viewModel: PairingViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -30,6 +31,7 @@ fun PairingRoute(
             onReconnect = viewModel::onReconnect,
             onForget = viewModel::onForget,
             pairedContent = pairedContent,
+            pairedModifier = pairedModifier,
         )
 
         if (state.step is PairingStep.Scanning) {

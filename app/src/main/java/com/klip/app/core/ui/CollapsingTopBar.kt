@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,13 +32,8 @@ fun CollapsingTopBar(title: String, scrollBehavior: TopAppBarScrollBehavior) {
     val fraction = scrollBehavior.state.collapsedFraction
     val size = lerp(36.sp, 22.sp, fraction)
 
-    Surface(
-        color = lerp(
-            MaterialTheme.colorScheme.surface,
-            MaterialTheme.colorScheme.surfaceContainer,
-            fraction,
-        ),
-    ) {
+    // Same color as the body, so the bar blends in while collapsed too.
+    Surface(color = MaterialTheme.colorScheme.background) {
         Box(
             Modifier
                 .fillMaxWidth()

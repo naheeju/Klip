@@ -18,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,7 +60,8 @@ private fun CopySetupCard(state: CopySetupUiState, pkg: String, onRootSetup: () 
 
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceContainerHigh,
+        // Matches the laptop card above.
+        color = colors.primaryContainer,
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp),
@@ -70,11 +70,12 @@ private fun CopySetupCard(state: CopySetupUiState, pkg: String, onRootSetup: () 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = CircleShape,
-                    color = if (state.ready) colors.primary else colors.surfaceContainerHighest,
+                    color = colors.surface,
                 ) {
                     Icon(
                         painterResource(if (state.ready) R.drawable.ic_check else R.drawable.ic_copy),
                         contentDescription = null,
+                        tint = colors.primary,
                         modifier = Modifier
                             .padding(12.dp)
                             .size(20.dp),
@@ -93,13 +94,14 @@ private fun CopySetupCard(state: CopySetupUiState, pkg: String, onRootSetup: () 
                     Text(
                         stringResource(state.summary()),
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = { showHelp = true }) {
                     Icon(
                         painterResource(R.drawable.ic_info),
                         contentDescription = stringResource(R.string.copy_help),
+                        // Follows the system's dynamic color.
+                        tint = colors.primary,
                     )
                 }
             }
@@ -161,7 +163,7 @@ private fun CopyHelpSheet(
         ) {
             Text(stringResource(R.string.copy_help), style = MaterialTheme.typography.titleLarge)
             HelpSection(R.string.help_root_title, R.string.help_root_steps) {
-                OutlinedButton(
+                Button(
                     onClick = onRootSetup,
                     enabled = !working,
                     modifier = Modifier.fillMaxWidth(),
@@ -188,7 +190,7 @@ private fun CopyHelpSheet(
 private fun HelpSection(title: Int, steps: Int, extra: @Composable () -> Unit) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = MaterialTheme.colorScheme.primaryContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

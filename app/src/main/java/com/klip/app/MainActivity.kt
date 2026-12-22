@@ -46,8 +46,9 @@ class MainActivity : ComponentActivity() {
                 PairingRoute(
                     pairedContent = {
                         setup()
-                        history()
+                        history.content(this)
                     },
+                    pairedModifier = history.swipeModifier,
                 )
             }
         }
