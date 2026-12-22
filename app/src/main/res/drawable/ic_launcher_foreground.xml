@@ -4,15 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- The 24x24 paperclip glyph, scaled and centered in the 66dp safe zone. -->
+    <!-- The 24x24 paperclip glyph, scaled down and centered: a small mark on
+         a lot of white, rather than filling the whole safe zone. -->
     <group
-        android:scaleX="2.5"
-        android:scaleY="2.5"
-        android:translateX="24"
-        android:translateY="24">
+        android:scaleX="1.5"
+        android:scaleY="1.5"
+        android:translateX="36"
+        android:translateY="36">
         <path
             android:pathData="M21.44,11.05l-9.19,9.19a6,6 0,0 1,-8.49 -8.49l9.19,-9.19a4,4 0,0 1,5.66 5.66l-9.2,9.19a2,2 0,0 1,-2.83 -2.83l8.49,-8.48"
-            android:strokeColor="#FFFFFFFF"
+            android:strokeColor="#FF000000"
             android:strokeWidth="2"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
