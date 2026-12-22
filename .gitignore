@@ -1,15 +1,24 @@
 *.iml
 .gradle
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
 .DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
-local.properties
+
+# Solo repo, no team to share IDE workspace config with: ignore the whole folder
+# instead of cherry-picking which .idea files are "shared". Was partially tracked
+# before this line was added; untrack it once with `git rm -r --cached .idea`.
+.idea/
+
+# Release artifacts and signing material: never push a built package or a key.
+*.apk
+*.aab
+*.ap_
+*.dex
+mapping.txt
+*.jks
+*.keystore
+key.properties
+keystore.properties
