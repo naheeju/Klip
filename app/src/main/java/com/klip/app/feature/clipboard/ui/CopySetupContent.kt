@@ -2,20 +2,34 @@ package com.klip.app.feature.clipboard.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -41,48 +55,66 @@ fun copySetupContent(viewModel: CopySetupViewModel = koinViewModel()): LazyListS
 
 @Composable
 private fun CopySetupCard(state: CopySetupUiState, pkg: String, onRootSetup: () -> Unit) {
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    val onRoot = state.ready && state.mode == CopyMode.Root
+    val colors = MaterialTheme.colorScheme
+
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = colors.surfaceContainerHigh,
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.copy_title), style = MaterialTheme.typography.titleMedium)
-            if (state.ready) {
-                Text(
-                    stringResource(
-                        if (state.mode == CopyMode.Root) R.string.copy_on_root
-                        else R.string.copy_on_adb,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                // Root can be revoked later, so setup stays repeatable.
-                if (state.mode == CopyMode.Root) {
-                    TextButton(onClick = onRootSetup, enabled = !state.working) {
-                        Text(stringResource(R.string.copy_root_again))
-                    }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (state.ready) colors.primary else colors.surfaceContainerHighest,
+                ) {
+                    Icon(
+                        painterResource(if (state.ready) R.drawable.ic_check else R.drawable.ic_copy),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .size(20.dp),
+                    )
                 }
-            } else {
-                Text(
-                    stringResource(R.string.copy_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Button(onClick = onRootSetup, enabled = !state.working) {
-                    Text(stringResource(R.string.copy_root_button))
-                }
-                Text(
-                    stringResource(R.string.copy_adb_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                SelectionContainer {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                ) {
                     Text(
-                        "adb shell pm grant $pkg android.permission.READ_LOGS\n" +
-                            "adb shell appops set $pkg SYSTEM_ALERT_WINDOW allow\n" +
-                            "adb shell am force-stop $pkg",
+                        stringResource(R.string.copy_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                    )
+                    Text(
+                        stringResource(state.summary()),
                         style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = { showHelp = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_info),
+                        contentDescription = stringResource(R.string.copy_help),
+                    )
+                }
+            }
+            // Also offered over a working ADB grant: only root survives a reboot unattended.
+            if (!onRoot) {
+                Button(
+                    onClick = onRootSetup,
+                    enabled = !state.working,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (state.ready) R.string.copy_root_switch
+                            else R.string.copy_root_button,
+                        ),
                     )
                 }
             }
@@ -92,10 +124,83 @@ private fun CopySetupCard(state: CopySetupUiState, pkg: String, onRootSetup: () 
                         if (it == RootSetup.NoRoot) R.string.copy_no_root
                         else R.string.copy_root_failed,
                     ),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.error,
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
     }
+
+    if (showHelp) {
+        CopyHelpSheet(
+            pkg = pkg,
+            working = state.working,
+            onRootSetup = {
+                showHelp = false
+                onRootSetup()
+            },
+            onDismiss = { showHelp = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CopyHelpSheet(
+    pkg: String,
+    working: Boolean,
+    onRootSetup: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.copy_help), style = MaterialTheme.typography.titleLarge)
+            HelpSection(R.string.help_root_title, R.string.help_root_steps) {
+                OutlinedButton(
+                    onClick = onRootSetup,
+                    enabled = !working,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.copy_root_button))
+                }
+            }
+            HelpSection(R.string.help_adb_title, R.string.help_adb_steps) {
+                SelectionContainer {
+                    Text(
+                        "adb shell pm grant $pkg android.permission.READ_LOGS\n\n" +
+                            "adb shell appops set $pkg SYSTEM_ALERT_WINDOW allow\n\n" +
+                            "adb shell am force-stop $pkg",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HelpSection(title: Int, steps: Int, extra: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(steps), style = MaterialTheme.typography.bodyMedium)
+            extra()
+        }
+    }
+}
+
+private fun CopySetupUiState.summary(): Int = when {
+    !ready -> R.string.copy_intro
+    mode == CopyMode.Root -> R.string.copy_on_root
+    else -> R.string.copy_on_adb
 }

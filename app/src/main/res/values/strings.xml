@@ -50,13 +50,17 @@
     <string name="status_searching">Looking for %1$s…</string>
     <string name="status_unpaired">No laptop paired</string>
 
-    <string name="copy_title">Automatic copy sync</string>
-    <string name="copy_intro">Send what you copy here to the laptop. With root, one tap grants everything.</string>
+    <string name="copy_title">Auto copy sync</string>
+    <string name="copy_intro">Off. What you copy here is not sent yet.</string>
     <string name="copy_root_button">Set up with root</string>
-    <string name="copy_root_again">Run root setup again</string>
-    <string name="copy_adb_hint">No root? Run these once from a computer, then open klip again:</string>
-    <string name="copy_on_root">On, using root. It also works after a reboot.</string>
-    <string name="copy_on_adb">On. After a reboot, open klip once to resume it.</string>
+    <string name="copy_root_switch">Switch to root</string>
+    <string name="copy_on_root">On with root. Survives reboots.</string>
+    <string name="copy_on_adb">On with ADB. Open klip once after a reboot.</string>
+    <string name="copy_help">How to set up</string>
+    <string name="help_root_title">With root (recommended)</string>
+    <string name="help_root_steps">1. Open KernelSU, go to Superuser and allow Klip.\n2. Tap the button below.\n3. Done. Copy sync also resumes after a reboot.</string>
+    <string name="help_adb_title">Without root</string>
+    <string name="help_adb_steps">1. Turn on USB debugging and connect to a computer.\n2. Run these commands.\n3. Open klip and allow access to device logs.</string>
     <string name="copy_no_root">No root access. In KernelSU, open Superuser, allow Klip, then try again.</string>
     <string name="copy_root_failed">Root setup failed. Check logcat for the klip tag.</string>
 </resources>

@@ -1,33 +1,17 @@
 package com.klip.app.feature.pairing.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -35,16 +19,39 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.klip.app.R
+import com.klip.app.core.ui.CollapsingTopBar
 import com.klip.app.feature.pairing.domain.model.LinkFailure
 import com.klip.app.feature.pairing.domain.model.LinkStatus
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PairingScreen(
     state: PairingUiState,
@@ -59,49 +66,63 @@ fun PairingScreen(
     modifier: Modifier = Modifier,
 ) {
     val laptop = state.laptop
-    if (laptop == null) {
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_klip),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(112.dp),
-            )
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
-            Text(
-                stringResource(R.string.pairing_intro),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-            Button(onClick = onScan, modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)) {
-                ButtonLabel(R.drawable.ic_qr, R.string.pairing_scan)
-            }
-            FilledTonalButton(
-                onClick = onPaste,
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Scaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = { CollapsingTopBar(stringResource(R.string.app_name), scrollBehavior) },
+    ) { inner ->
+        if (laptop == null) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
+                    .fillMaxSize()
+                    .padding(inner)
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ButtonLabel(R.drawable.ic_link, R.string.pairing_paste)
-            }
-            ErrorText(state.error)
-        }
-    } else {
-        LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
-            item(key = "laptop") {
-                LaptopCard(laptop, state.link, onReconnect, onForget)
+                Icon(
+                    painterResource(R.drawable.ic_klip),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(96.dp),
+                )
+                Text(
+                    stringResource(R.string.pairing_intro),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+                Button(
+                    onClick = onScan,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
+                ) {
+                    ButtonLabel(R.drawable.ic_qr, R.string.pairing_scan)
+                }
+                FilledTonalButton(
+                    onClick = onPaste,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
+                ) {
+                    ButtonLabel(R.drawable.ic_link, R.string.pairing_paste)
+                }
                 ErrorText(state.error)
             }
-            pairedContent()
+        } else {
+            LazyColumn(
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner),
+                contentPadding = PaddingValues(16.dp),
+            ) {
+                item(key = "laptop") {
+                    LaptopCard(laptop, state.link, onReconnect, onForget)
+                    ErrorText(state.error)
+                }
+                pairedContent()
+            }
         }
     }
 
@@ -148,11 +169,11 @@ private fun LaptopCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
                     Icon(
@@ -160,15 +181,26 @@ private fun LaptopCard(
                         contentDescription = null,
                         tint = status,
                         modifier = Modifier
-                            .padding(14.dp)
-                            .size(28.dp),
+                            .padding(12.dp)
+                            .size(24.dp),
                     )
                 }
-                Column(Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp)) {
-                    Text(laptop.name, style = MaterialTheme.typography.titleLarge)
-                    Text(laptop.address, style = MaterialTheme.typography.bodyMedium)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                ) {
+                    Text(
+                        laptop.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        laptop.address,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                    )
                 }
                 IconButton(onClick = { confirmForget = true }) {
                     Icon(
@@ -183,10 +215,12 @@ private fun LaptopCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(Modifier
-                        .size(8.dp)
-                        .background(status, CircleShape))
-                    Text(stringResource(link.label()), style = MaterialTheme.typography.labelLarge)
+                    Box(
+                        Modifier
+                            .size(8.dp)
+                            .background(status, CircleShape),
+                    )
+                    Text(stringResource(link.label()), style = MaterialTheme.typography.labelMedium)
                 }
             }
             if (link !is LinkStatus.Connected) {

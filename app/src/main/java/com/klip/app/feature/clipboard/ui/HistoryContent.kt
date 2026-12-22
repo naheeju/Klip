@@ -4,18 +4,14 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.text.format.DateFormat
 import android.text.format.Formatter
-import androidx.compose.foundation.Image
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,9 +24,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,40 +43,47 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.klip.app.R
 import com.klip.app.feature.clipboard.domain.model.ClipItem
 import com.klip.app.feature.clipboard.domain.model.ClipSource
 import com.klip.app.feature.clipboard.domain.model.HistoryEntry
+import java.util.Date
+import org.koin.androidx.compose.koinViewModel
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.koin.androidx.compose.koinViewModel
-import java.util.Date
-import kotlin.time.Duration.Companion.milliseconds
 
 /** The history section, as list items that the home screen places under the laptop card. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun historyContent(viewModel: HistoryViewModel = koinViewModel()): LazyListScope.() -> Unit {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     return {
         item(key = "filters") {
-            Row(
-                Modifier.padding(top = 20.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            SingleChoiceSegmentedButtonRow(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, bottom = 12.dp),
             ) {
-                HistoryFilter.entries.forEach { filter ->
-                    FilterChip(
+                HistoryFilter.entries.forEachIndexed { index, filter ->
+                    SegmentedButton(
                         selected = state.filter == filter,
                         onClick = { viewModel.onFilter(filter) },
+                        shape = SegmentedButtonDefaults.itemShape(index, HistoryFilter.entries.size),
                         label = { Text(stringResource(filter.label())) },
                     )
                 }
@@ -177,7 +183,7 @@ private fun HistoryRow(
                             Formatter.formatShortFileSize(context, clip.bytes.size.toLong()),
                         )
                     },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -231,7 +237,7 @@ private fun Leading(clip: ClipItem) {
     }
     Box(
         Modifier
-            .size(48.dp)
+            .size(40.dp)
             .clip(CircleShape),
         contentAlignment = Alignment.Center,
     ) {
