@@ -2,6 +2,7 @@ package com.klip.app.feature.pairing.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -12,6 +13,7 @@ import org.koin.androidx.compose.koinViewModel
 /** Entry point of the pairing feature: the home screen, with the scanner drawn on top of it. */
 @Composable
 fun PairingRoute(
+    pairedContent: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PairingViewModel = koinViewModel(),
 ) {
@@ -27,6 +29,7 @@ fun PairingRoute(
             onCancelPairing = viewModel::onCancelPairing,
             onReconnect = viewModel::onReconnect,
             onForget = viewModel::onForget,
+            pairedContent = pairedContent,
         )
 
         if (state.step is PairingStep.Scanning) {

@@ -17,6 +17,11 @@ import com.klip.app.feature.clipboard.domain.usecase.SendScreenshots
 import com.klip.app.feature.clipboard.domain.IncomingClips
 import com.klip.app.feature.clipboard.domain.LocalClipboard
 import com.klip.app.feature.clipboard.domain.usecase.SyncIncomingClips
+import com.klip.app.feature.clipboard.data.InMemoryClipHistory
+import com.klip.app.feature.clipboard.domain.ClipHistory
+import com.klip.app.feature.clipboard.domain.usecase.CopyAgain
+import com.klip.app.feature.clipboard.domain.usecase.ObserveHistory
+import com.klip.app.feature.clipboard.ui.HistoryViewModel
 import com.klip.app.feature.pairing.data.KeystoreCipher
 import com.klip.app.feature.pairing.data.PairingRepositoryImpl
 import com.klip.app.feature.pairing.data.SecretCipher
@@ -75,4 +80,8 @@ val clipboardModule = module {
     factoryOf(::SendCopiedClip)
     single<LocalClipboard> { AndroidClipboard(androidContext()) }
     factoryOf(::SyncIncomingClips)
+    single<ClipHistory> { InMemoryClipHistory() }
+    factoryOf(::ObserveHistory)
+    factoryOf(::CopyAgain)
+    viewModelOf(::HistoryViewModel)
 }

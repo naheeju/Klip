@@ -1,0 +1,216 @@
+package com.klip.app.feature.clipboard.ui
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.text.format.DateFormat
+import android.text.format.Formatter
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.klip.app.R
+import com.klip.app.feature.clipboard.domain.model.ClipItem
+import com.klip.app.feature.clipboard.domain.model.ClipSource
+import com.klip.app.feature.clipboard.domain.model.HistoryEntry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.koin.androidx.compose.koinViewModel
+import java.util.Date
+import kotlin.time.Duration.Companion.milliseconds
+
+/** The history section, as list items that the home screen places under the laptop card. */
+@Composable
+fun historyContent(viewModel: HistoryViewModel = koinViewModel()): LazyListScope.() -> Unit {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    return {
+        item(key = "filters") {
+            Row(
+                Modifier.padding(top = 20.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HistoryFilter.entries.forEach { filter ->
+                    FilterChip(
+                        selected = state.filter == filter,
+                        onClick = { viewModel.onFilter(filter) },
+                        label = { Text(stringResource(filter.label())) },
+                    )
+                }
+            }
+        }
+        if (state.entries.isEmpty()) {
+            item(key = "empty") {
+                Text(
+                    stringResource(R.string.history_empty),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        itemsIndexed(state.entries, key = { _, entry -> entry.id }) { index, entry ->
+            // Large corners close the group, small ones separate its rows.
+            val top = if (index == 0) 24.dp else 6.dp
+            val bottom = if (index == state.entries.lastIndex) 24.dp else 6.dp
+            HistoryRow(
+                entry = entry,
+                shape = RoundedCornerShape(top, top, bottom, bottom),
+                onCopy = { viewModel.onCopy(entry) },
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(
+    entry: HistoryEntry,
+    shape: RoundedCornerShape,
+    onCopy: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1_500.milliseconds)
+            copied = false
+        }
+    }
+    val time = DateFormat.getTimeFormat(context).format(Date(entry.copiedAtMillis))
+    val source = when (entry.source) {
+        ClipSource.Phone -> R.string.history_from_phone
+        ClipSource.Laptop -> R.string.history_from_laptop
+    }
+
+    Surface(
+        onClick = {
+            onCopy()
+            copied = true
+        },
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Leading(entry.clip)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when (val clip = entry.clip) {
+                        // Only the start is shown, so a huge clip is not laid out in full.
+                        is ClipItem.Text -> clip.text.take(200).trim()
+                        is ClipItem.Image -> stringResource(
+                            R.string.history_image,
+                            Formatter.formatShortFileSize(context, clip.bytes.size.toLong()),
+                        )
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(source, time),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                painterResource(if (copied) R.drawable.ic_check else R.drawable.ic_copy),
+                contentDescription = stringResource(R.string.history_copy),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** A thumbnail for images, an icon for text. */
+@Composable
+private fun Leading(clip: ClipItem) {
+    val thumbnail by produceState<Bitmap?>(null, clip) {
+        if (clip is ClipItem.Image) value = withContext(Dispatchers.Default) { decode(clip.bytes) }
+    }
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        val bitmap = thumbnail
+        if (bitmap != null) {
+            Image(
+                bitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painterResource(if (clip is ClipItem.Image) R.drawable.ic_image else R.drawable.ic_text),
+                        contentDescription = null,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun decode(bytes: ByteArray): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    var sample = 1
+    while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 144) sample *= 2
+    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+}
+
+private fun HistoryFilter.label(): Int = when (this) {
+    HistoryFilter.All -> R.string.history_all
+    HistoryFilter.Text -> R.string.history_text
+    HistoryFilter.Images -> R.string.history_images
+}

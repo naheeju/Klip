@@ -44,12 +44,16 @@ class AndroidClipboard(private val context: Context) : LocalClipboard {
         const val LABEL = "klip"
     }
 
+    /** The file name decides the MIME type that other apps see. */
+    private fun extension(bytes: ByteArray) =
+        if (bytes.size > 1 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()) "jpg" else "png"
+
     /** Images are pasted by URI, so only the latest one is kept in the cache. */
     private suspend fun imageData(bytes: ByteArray): ClipData = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "clips").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         // A new name each time, so apps do not show a cached older image.
-        val file = File(dir, "clip-${System.currentTimeMillis()}.png").apply { writeBytes(bytes) }
+        val file = File(dir, "clip-${System.currentTimeMillis()}.${extension(bytes)}").apply { writeBytes(bytes) }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.clips", file)
         ClipData.newUri(context.contentResolver, LABEL, uri)
     }

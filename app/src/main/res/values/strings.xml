@@ -32,4 +32,15 @@
     <string name="error_fingerprint">The laptop\'s certificate does not match the QR code.</string>
     <string name="error_timeout">The laptop did not answer in time. Run klip --pair for a new code.</string>
     <string name="error_unreachable">Cannot reach the laptop. Check the Wi-Fi and that klip is running.</string>
+
+    <string name="forget_title">Forget this laptop?</string>
+    <string name="forget_body">You will need to scan its QR code again.</string>
+    <string name="history_all">All</string>
+    <string name="history_text">Text</string>
+    <string name="history_images">Images</string>
+    <string name="history_empty">Nothing here yet. Copy something on your phone or laptop.</string>
+    <string name="history_image">Image, %1$s</string>
+    <string name="history_from_phone">From phone, %1$s</string>
+    <string name="history_from_laptop">From laptop, %1$s</string>
+    <string name="history_copy">Copy again</string>
 </resources>
