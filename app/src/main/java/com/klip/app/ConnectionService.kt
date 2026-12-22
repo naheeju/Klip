@@ -134,7 +134,7 @@ class ConnectionService : Service() {
     }
 
     private fun builder(channel: String, title: String) = Notification.Builder(this, channel)
-        .setSmallIcon(android.R.drawable.stat_notify_sync)
+        .setSmallIcon(R.drawable.ic_paperclip)
         .setContentTitle(title)
         .setContentIntent(
             PendingIntent.getActivity(

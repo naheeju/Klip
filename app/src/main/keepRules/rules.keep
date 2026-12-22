@@ -10,3 +10,17 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# OkHttp's WebSocket client references TLS providers for other JVMs that are
+# never on the classpath here; it handles their absence itself at runtime.
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+
+# CameraX's Camera2 vendor extensions are optional OEM classes that are not
+# present on most devices; full mode otherwise treats the missing reference
+# as a hard error instead of the warning compat mode gives.
+-dontwarn androidx.camera.extensions.impl.**
+
+# If a release build still fails after this, Gradle points at
+# build/outputs/mapping/release/missing_rules.txt with the exact rule to add.

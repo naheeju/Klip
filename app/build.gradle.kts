@@ -19,12 +19,20 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // One APK, for current ARM64 phones only: drops the other ABIs' .so
+        // files (CameraX, ML Kit's barcode model) instead of bundling all of them.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildTypes {
         release {
             optimization {
-                enable = false
+                // AGP 9.3 DSL: code shrinking, obfuscation and resource
+                // shrinking together. Keep rules are in src/main/keepRules/*.keep.
+                enable = true
             }
         }
     }
