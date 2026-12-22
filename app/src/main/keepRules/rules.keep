@@ -24,3 +24,12 @@
 
 # If a release build still fails after this, Gradle points at
 # build/outputs/mapping/release/missing_rules.txt with the exact rule to add.
+
+# Move every renamed class into the root package: shorter names, smaller dex.
+-repackageclasses
+
+# Strip verbose and debug logging from release builds.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+}

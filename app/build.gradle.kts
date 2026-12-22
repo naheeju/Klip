@@ -21,9 +21,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // One APK, for current ARM64 phones only: drops the other ABIs' .so
-        // files (CameraX, ML Kit's barcode model) instead of bundling all of them.
+        // files (CameraX and friends) instead of bundling all of them.
         ndk {
             abiFilters += "arm64-v8a"
+        }
+    }
+
+    // Only the languages the app ships; drops the libraries' other translations.
+    androidResources {
+        localeFilters += listOf("en", "in")
+    }
+
+    // Compress .so files inside the APK: smaller download, but Android
+    // extracts them on install.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 
@@ -61,7 +74,8 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
-    implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.zxing.core)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.koin.android)
