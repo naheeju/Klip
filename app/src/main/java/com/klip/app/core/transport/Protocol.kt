@@ -8,6 +8,8 @@ internal sealed interface ServerMessage {
     data class Hello(val secret: String?) : ServerMessage
     /** Text copied on the laptop. */
     data class Text(val text: String) : ServerMessage
+    /** An image follows as one binary frame. */
+    data object Image : ServerMessage
     data class Ack(val hash: String, val status: String) : ServerMessage
     data class Error(val code: String, val message: String) : ServerMessage
     data object Unknown : ServerMessage
@@ -32,11 +34,18 @@ internal object Protocol {
         }
     }.toString()
 
+    fun encodeImageHeader(length: Int): String = JSONObject().apply {
+        put("v", VERSION)
+        put("type", "image")
+        put("len", length)
+    }.toString()
+
     fun decode(text: String): ServerMessage = try {
         val json = JSONObject(text)
         when (json.optString("type")) {
             "hello" -> ServerMessage.Hello(json.optString("secret").ifEmpty { null })
             "text" -> ServerMessage.Text(json.optString("text"))
+            "image" -> ServerMessage.Image
             "ack" -> ServerMessage.Ack(json.optString("hash"), json.optString("status"))
             "error" -> ServerMessage.Error(json.optString("code"), json.optString("message"))
             else -> ServerMessage.Unknown

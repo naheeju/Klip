@@ -19,6 +19,8 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okio.ByteString
+import okio.ByteString.Companion.toByteString
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -41,13 +43,26 @@ class KlipTransport(
     private val _state = MutableStateFlow<TransportState>(TransportState.Idle)
     val state: StateFlow<TransportState> = _state.asStateFlow()
 
-    private val _texts = MutableSharedFlow<String>(
+    private val _frames = MutableSharedFlow<Frame>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
 
-    /** Text frames pushed by the laptop. Only the latest one matters. */
-    val texts: SharedFlow<String> = _texts.asSharedFlow()
+    /** Content pushed by the laptop. Only the latest one matters. */
+    val frames: SharedFlow<Frame> = _frames.asSharedFlow()
+
+    /** Sends an image if connected. Returns false if it could not be queued. */
+    fun sendImage(bytes: ByteArray): Boolean = synchronized(lock) {
+        val ws = current
+        // OkHttp closes the socket when its send queue would exceed 16 MiB.
+        if (ws == null || _state.value != TransportState.Connected ||
+            ws.queueSize() + bytes.size > MAX_QUEUE_BYTES
+        ) {
+            false
+        } else {
+            ws.send(Protocol.encodeImageHeader(bytes.size)) && ws.send(bytes.toByteString())
+        }
+    }
 
     private val lock = Any()
     private val sessions = AtomicInteger()
@@ -208,9 +223,17 @@ class KlipTransport(
                         _state.value = TransportState.Connected
                     }
 
-                    is ServerMessage.Text -> _texts.tryEmit(message.text)
+                    is ServerMessage.Text -> _frames.tryEmit(Frame.Text(message.text))
                     else -> Unit
                 }
+                Unit
+            }
+        }
+
+        /** The laptop only sends binary frames right after an image header. */
+        override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+            synchronized(lock) {
+                if (activeSession == id) _frames.tryEmit(Frame.Image(bytes.toByteArray()))
                 Unit
             }
         }
@@ -253,6 +276,7 @@ class KlipTransport(
 
     private companion object {
         const val NORMAL_CLOSE = 1000
+        const val MAX_QUEUE_BYTES = 16L * 1024 * 1024 - 1024
         const val PING_INTERVAL_S = 30L
 
         /** Token validity is 3 minutes; the terminal confirmation takes up to 1 more. */

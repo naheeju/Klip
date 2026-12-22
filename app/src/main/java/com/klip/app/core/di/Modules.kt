@@ -5,7 +5,11 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.klip.app.core.transport.KlipTransport
 import com.klip.app.feature.clipboard.data.AndroidClipboard
-import com.klip.app.feature.clipboard.data.WsIncomingClips
+import com.klip.app.feature.clipboard.data.MediaStoreScreenshots
+import com.klip.app.feature.clipboard.data.WsClipLink
+import com.klip.app.feature.clipboard.domain.ClipSender
+import com.klip.app.feature.clipboard.domain.ScreenshotSource
+import com.klip.app.feature.clipboard.domain.usecase.SendScreenshots
 import com.klip.app.feature.clipboard.domain.IncomingClips
 import com.klip.app.feature.clipboard.domain.LocalClipboard
 import com.klip.app.feature.clipboard.domain.usecase.SyncIncomingClips
@@ -57,7 +61,11 @@ val pairingModule = module {
 }
 
 val clipboardModule = module {
-    single<IncomingClips> { WsIncomingClips(get()) }
+    single { WsClipLink(get()) }
+    single<IncomingClips> { get<WsClipLink>() }
+    single<ClipSender> { get<WsClipLink>() }
+    single<ScreenshotSource> { MediaStoreScreenshots(androidContext()) }
+    factoryOf(::SendScreenshots)
     single<LocalClipboard> { AndroidClipboard(androidContext()) }
     factoryOf(::SyncIncomingClips)
 }

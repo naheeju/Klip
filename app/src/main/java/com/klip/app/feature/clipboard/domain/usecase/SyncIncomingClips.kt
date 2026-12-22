@@ -9,6 +9,6 @@ class SyncIncomingClips(
     private val clipboard: LocalClipboard,
 ) {
     suspend operator fun invoke() {
-        incoming.texts.collect { clipboard.write(it) }
+        incoming.clips.collect { clipboard.write(it) }
     }
 }
