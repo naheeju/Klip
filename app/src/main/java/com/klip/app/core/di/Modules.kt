@@ -1,0 +1,52 @@
+package com.klip.app.core.di
+
+import android.os.Build
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
+import com.klip.app.core.transport.KlipTransport
+import com.klip.app.feature.pairing.data.KeystoreCipher
+import com.klip.app.feature.pairing.data.PairingRepositoryImpl
+import com.klip.app.feature.pairing.data.SecretCipher
+import com.klip.app.feature.pairing.data.WsLaptopLink
+import com.klip.app.feature.pairing.domain.LaptopLink
+import com.klip.app.feature.pairing.domain.PairingRepository
+import com.klip.app.feature.pairing.domain.usecase.ConnectToLaptop
+import com.klip.app.feature.pairing.domain.usecase.ForgetLaptop
+import com.klip.app.feature.pairing.domain.usecase.ObserveConnection
+import com.klip.app.feature.pairing.domain.usecase.ObservePairedLaptop
+import com.klip.app.feature.pairing.domain.usecase.PairWithLaptop
+import com.klip.app.feature.pairing.domain.usecase.ParsePairingQr
+import com.klip.app.feature.pairing.ui.PairingViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import okhttp3.OkHttpClient
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.dsl.module
+import java.util.concurrent.TimeUnit
+
+/** The one place where implementations are tied to interfaces. */
+val coreModule = module {
+    single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+    single { OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).build() }
+    single { KlipTransport(get()) }
+}
+
+val pairingModule = module {
+    single {
+        PreferenceDataStoreFactory.create { androidContext().preferencesDataStoreFile("pairing") }
+    }
+    single<SecretCipher> { KeystoreCipher() }
+    single<PairingRepository> { PairingRepositoryImpl(get(), get()) }
+    single<LaptopLink> { WsLaptopLink(get(), Build.MODEL) }
+
+    factoryOf(::ParsePairingQr)
+    factoryOf(::PairWithLaptop)
+    factoryOf(::ConnectToLaptop)
+    factoryOf(::ForgetLaptop)
+    factoryOf(::ObserveConnection)
+    factoryOf(::ObservePairedLaptop)
+    viewModelOf(::PairingViewModel)
+}

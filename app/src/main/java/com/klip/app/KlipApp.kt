@@ -1,0 +1,24 @@
+package com.klip.app
+
+import android.app.Application
+import com.klip.app.core.di.coreModule
+import com.klip.app.core.di.pairingModule
+import com.klip.app.feature.pairing.domain.usecase.ConnectToLaptop
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
+
+class KlipApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        val koin = startKoin {
+            androidContext(this@KlipApp)
+            modules(coreModule, pairingModule)
+        }.koin
+
+        // Reconnect to the saved laptop whenever the app process starts.
+        // M5 moves this into a foreground service.
+        koin.get<CoroutineScope>().launch { koin.get<ConnectToLaptop>()() }
+    }
+}
