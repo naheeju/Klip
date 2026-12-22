@@ -25,7 +25,7 @@ class KlipApp : Application() {
         koin.get<CoroutineScope>().launch { koin.get<SendScreenshots>()() }
 
         // Reconnect to the saved laptop whenever the app process starts.
-        // M5 moves this into a foreground service.
+        // ConnectionService keeps it that way.
         koin.get<CoroutineScope>().launch { koin.get<ConnectToLaptop>()() }
     }
 }

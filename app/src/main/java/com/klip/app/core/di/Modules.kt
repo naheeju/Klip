@@ -5,6 +5,14 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.klip.app.core.transport.KlipTransport
 import com.klip.app.feature.clipboard.data.AndroidClipboard
+import com.klip.app.feature.clipboard.data.AndroidCopyAccess
+import com.klip.app.feature.clipboard.domain.CopyAccess
+import com.klip.app.feature.clipboard.ui.CopySetupViewModel
+import com.klip.app.feature.pairing.data.NsdLaptopFinder
+import com.klip.app.feature.pairing.data.WifiNetworkMonitor
+import com.klip.app.feature.pairing.domain.LaptopFinder
+import com.klip.app.feature.pairing.domain.NetworkMonitor
+import com.klip.app.feature.pairing.domain.usecase.KeepConnected
 import com.klip.app.feature.clipboard.data.LogcatCopyDetector
 import com.klip.app.feature.clipboard.data.MediaStoreScreenshots
 import com.klip.app.feature.clipboard.domain.CopyDetector
@@ -66,6 +74,9 @@ val pairingModule = module {
     factoryOf(::ForgetLaptop)
     factoryOf(::ObserveConnection)
     factoryOf(::ObservePairedLaptop)
+    single<NetworkMonitor> { WifiNetworkMonitor(androidContext()) }
+    single<LaptopFinder> { NsdLaptopFinder(androidContext()) }
+    factoryOf(::KeepConnected)
     viewModelOf(::PairingViewModel)
 }
 
@@ -76,7 +87,9 @@ val clipboardModule = module {
     single<ScreenshotSource> { MediaStoreScreenshots(androidContext()) }
     factoryOf(::SendScreenshots)
     single<CopyDetector> { LogcatCopyDetector(androidContext()) }
+    single<CopyAccess> { AndroidCopyAccess(androidContext()) }
     factoryOf(::ObserveCopies)
+    viewModelOf(::CopySetupViewModel)
     factoryOf(::SendCopiedClip)
     single<LocalClipboard> { AndroidClipboard(androidContext()) }
     factoryOf(::SyncIncomingClips)

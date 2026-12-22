@@ -16,13 +16,14 @@ import kotlinx.coroutines.launch
 
 /**
  * Android does not tell a background app about copies. It does log that it
- * denied our clipboard listener, and with READ_LOGS we can see that line.
- * Collect this while the app is in front, or Android 13+ refuses log access.
+ * denied our clipboard listener, and that line can be read with READ_LOGS or as
+ * root. Without root, collect this while the app is in front, or Android 13+
+ * refuses log access.
  */
 class LogcatCopyDetector(private val context: Context) : CopyDetector {
 
-    override val copies: Flow<Unit> = callbackFlow {
-        if (context.checkSelfPermission(Manifest.permission.READ_LOGS) !=
+    override fun copies(asRoot: Boolean): Flow<Unit> = callbackFlow {
+        if (!asRoot && context.checkSelfPermission(Manifest.permission.READ_LOGS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
             Log.d("klip", "READ_LOGS not granted, copied text is not sent")
@@ -34,7 +35,18 @@ class LogcatCopyDetector(private val context: Context) : CopyDetector {
         val listener = ClipboardManager.OnPrimaryClipChangedListener {}
         manager.addPrimaryClipChangedListener(listener)
 
-        val process = ProcessBuilder("logcat", "-T", "1", "ClipboardService:E", "*:S").start()
+        // Root bypasses the log access dialog, which cannot appear after a reboot.
+        val command = if (asRoot) {
+            listOf("su", "-c", "logcat -T 1 ClipboardService:E '*:S'")
+        } else {
+            listOf("logcat", "-T", "1", "ClipboardService:E", "*:S")
+        }
+        val process = runCatching { ProcessBuilder(command).start() }.getOrElse {
+            Log.w("klip", "could not start logcat", it)
+            manager.removePrimaryClipChangedListener(listener)
+            close()
+            return@callbackFlow
+        }
         launch(Dispatchers.IO) {
             // Reading ends with an exception when the process is destroyed.
             runCatching {
