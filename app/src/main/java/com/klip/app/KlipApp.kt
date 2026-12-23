@@ -4,6 +4,7 @@ import android.app.Application
 import com.klip.app.core.di.clipboardModule
 import com.klip.app.core.di.coreModule
 import com.klip.app.core.di.pairingModule
+import com.klip.app.core.di.updateModule
 import com.klip.app.feature.clipboard.domain.usecase.SendScreenshots
 import com.klip.app.feature.clipboard.domain.usecase.SyncIncomingClips
 import com.klip.app.feature.pairing.domain.usecase.ConnectToLaptop
@@ -17,7 +18,7 @@ class KlipApp : Application() {
         super.onCreate()
         val koin = startKoin {
             androidContext(this@KlipApp)
-            modules(coreModule, pairingModule, clipboardModule)
+            modules(coreModule, pairingModule, clipboardModule, updateModule)
         }.koin
 
         koin.get<CoroutineScope>().launch { koin.get<SyncIncomingClips>()() }

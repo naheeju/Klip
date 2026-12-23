@@ -13,6 +13,8 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <!-- In-app update: opens the system installer, which still asks the user. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Text sync: both are granted once, with root from the app or over ADB. -->
     <uses-permission
         android:name="android.permission.READ_LOGS"

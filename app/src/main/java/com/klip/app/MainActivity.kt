@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.klip.app.feature.clipboard.ui.copySetupContent
 import com.klip.app.feature.clipboard.ui.historyContent
 import com.klip.app.feature.pairing.ui.PairingRoute
+import com.klip.app.feature.update.ui.updateBanner
 import com.klip.app.ui.theme.KlipTheme
 
 class MainActivity : ComponentActivity() {
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
                 val setup = copySetupContent()
                 val history = historyContent()
                 PairingRoute(
+                    banner = updateBanner(),
                     pairedContent = {
                         setup()
                         history.content(this)

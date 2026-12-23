@@ -3,6 +3,16 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// The one place to bump for a release. The tag must be "v" + this value.
+val appVersion = "1.0.0"
+// 1.0.0 -> 10000, 1.0.1 -> 10001: always grows with the version.
+val appVersionCode = appVersion.split(".").map(String::toInt).let { (major, minor, patch) ->
+    major * 10_000 + minor * 100 + patch
+}
+
+// Set by CI only. Without it, sign from Android Studio as before.
+val releaseKeystore: String? = System.getenv("KLIP_KEYSTORE_FILE")
+
 android {
     namespace = "com.klip.app"
     compileSdk {
@@ -15,8 +25,8 @@ android {
         applicationId = "com.klip.app"
         minSdk = 29 // the daemon speaks TLS 1.3 only, which Android has from 10
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -40,8 +50,20 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("KLIP_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KLIP_KEY_ALIAS")
+                keyPassword = System.getenv("KLIP_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                 // AGP 9.3 DSL: code shrinking, obfuscation and resource
                 // shrinking together. Keep rules are in src/main/keepRules/*.keep.

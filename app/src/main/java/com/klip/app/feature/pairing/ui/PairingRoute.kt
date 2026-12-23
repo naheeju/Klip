@@ -16,6 +16,7 @@ fun PairingRoute(
     pairedContent: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
     pairedModifier: Modifier = Modifier,
+    banner: @Composable () -> Unit = {},
     viewModel: PairingViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -32,6 +33,7 @@ fun PairingRoute(
             onForget = viewModel::onForget,
             pairedContent = pairedContent,
             pairedModifier = pairedModifier,
+            banner = banner,
         )
 
         if (state.step is PairingStep.Scanning) {

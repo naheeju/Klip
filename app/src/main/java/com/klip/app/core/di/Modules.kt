@@ -43,6 +43,10 @@ import com.klip.app.feature.pairing.domain.usecase.ObservePairedLaptop
 import com.klip.app.feature.pairing.domain.usecase.PairWithLaptop
 import com.klip.app.feature.pairing.domain.usecase.ParsePairingQr
 import com.klip.app.feature.pairing.ui.PairingViewModel
+import com.klip.app.feature.update.data.ApkInstaller
+import com.klip.app.feature.update.data.GithubUpdateRepository
+import com.klip.app.feature.update.domain.UpdateRepository
+import com.klip.app.feature.update.ui.UpdateViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -97,4 +101,10 @@ val clipboardModule = module {
     factoryOf(::ObserveHistory)
     factoryOf(::CopyAgain)
     viewModelOf(::HistoryViewModel)
+}
+
+val updateModule = module {
+    single<UpdateRepository> { GithubUpdateRepository(androidContext(), get()) }
+    single { ApkInstaller(androidContext()) }
+    viewModelOf(::UpdateViewModel)
 }

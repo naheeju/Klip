@@ -65,4 +65,12 @@
     <string name="copy_no_root">Belum dapet akses root. Izinin Klip di aplikasi root manager kamu, terus coba lagi ya.</string>
     <string name="copy_root_failed">Gagal aktifin pakai root. Cek logcat dengan tag klip.</string>
     <string name="copy_root_active">Udah aktif pakai root. Gak perlu ngapa-ngapain lagi, termasuk abis HP restart.</string>
+
+    <string name="update_title">Versi %1$s udah ada</string>
+    <string name="update_install">Download &amp; install</string>
+    <string name="update_downloading">Lagi download… %1$d%%</string>
+    <string name="update_ready">Install sekarang</string>
+    <string name="update_permission">Izinin Klip install aplikasi, terus tap Install sekarang.</string>
+    <string name="update_failed">Downloadnya gagal. Cek internet, terus coba lagi.</string>
+    <string name="update_retry">Coba lagi</string>
 </resources>

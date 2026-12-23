@@ -65,6 +65,7 @@ fun PairingScreen(
     pairedContent: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
     pairedModifier: Modifier = Modifier,
+    banner: @Composable () -> Unit = {},
 ) {
     val laptop = state.laptop
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -82,6 +83,7 @@ fun PairingScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                banner()
                 Icon(
                     painterResource(R.drawable.ic_klip),
                     contentDescription = null,
@@ -119,6 +121,7 @@ fun PairingScreen(
                     .then(pairedModifier),
                 contentPadding = PaddingValues(16.dp),
             ) {
+                item(key = "banner") { banner() }
                 item(key = "laptop") {
                     LaptopCard(laptop, state.link, onReconnect, onForget)
                     ErrorText(state.error)
