@@ -6,6 +6,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import com.klip.app.core.transport.KlipTransport
 import com.klip.app.feature.clipboard.data.AndroidClipboard
 import com.klip.app.feature.clipboard.data.AndroidCopyAccess
+import com.klip.app.feature.clipboard.data.ClipboardWatch
 import com.klip.app.feature.clipboard.domain.CopyAccess
 import com.klip.app.feature.clipboard.ui.CopySetupViewModel
 import com.klip.app.feature.pairing.data.NsdLaptopFinder
@@ -90,12 +91,13 @@ val clipboardModule = module {
     single<ClipSender> { get<WsClipLink>() }
     single<ScreenshotSource> { MediaStoreScreenshots(androidContext()) }
     factoryOf(::SendScreenshots)
-    single<CopyDetector> { LogcatCopyDetector(androidContext()) }
+    single { ClipboardWatch(androidContext()) }
+    single<CopyDetector> { LogcatCopyDetector(androidContext(), get()) }
     single<CopyAccess> { AndroidCopyAccess(androidContext()) }
     factoryOf(::ObserveCopies)
     viewModelOf(::CopySetupViewModel)
     factoryOf(::SendCopiedClip)
-    single<LocalClipboard> { AndroidClipboard(androidContext()) }
+    single<LocalClipboard> { AndroidClipboard(androidContext(), get()) }
     factoryOf(::SyncIncomingClips)
     single<ClipHistory> { InMemoryClipHistory() }
     factoryOf(::ObserveHistory)

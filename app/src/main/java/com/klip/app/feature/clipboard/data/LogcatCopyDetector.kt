@@ -1,7 +1,6 @@
 package com.klip.app.feature.clipboard.data
 
 import android.Manifest
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
@@ -20,7 +19,10 @@ import kotlinx.coroutines.launch
  * root. Without root, collect this while the app is in front, or Android 13+
  * refuses log access.
  */
-class LogcatCopyDetector(private val context: Context) : CopyDetector {
+class LogcatCopyDetector(
+    private val context: Context,
+    private val watch: ClipboardWatch,
+) : CopyDetector {
 
     override fun copies(asRoot: Boolean): Flow<Unit> = callbackFlow {
         if (!asRoot && context.checkSelfPermission(Manifest.permission.READ_LOGS) !=
@@ -30,10 +32,7 @@ class LogcatCopyDetector(private val context: Context) : CopyDetector {
             awaitClose()
             return@callbackFlow
         }
-        val manager = context.getSystemService(ClipboardManager::class.java)
-        // Without a registered listener there is nothing to deny, so no log line.
-        val listener = ClipboardManager.OnPrimaryClipChangedListener {}
-        manager.addPrimaryClipChangedListener(listener)
+        watch.start()
 
         // Root bypasses the log access dialog, which cannot appear after a reboot.
         val command = if (asRoot) {
@@ -43,7 +42,7 @@ class LogcatCopyDetector(private val context: Context) : CopyDetector {
         }
         val process = runCatching { ProcessBuilder(command).start() }.getOrElse {
             Log.w("klip", "could not start logcat", it)
-            manager.removePrimaryClipChangedListener(listener)
+            watch.stop()
             close()
             return@callbackFlow
         }
@@ -57,7 +56,7 @@ class LogcatCopyDetector(private val context: Context) : CopyDetector {
         }
         awaitClose {
             process.destroy()
-            manager.removePrimaryClipChangedListener(listener)
+            watch.stop()
         }
     }.flowOn(Dispatchers.IO).conflate()
 }

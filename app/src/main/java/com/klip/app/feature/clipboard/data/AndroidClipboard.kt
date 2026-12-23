@@ -11,7 +11,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-class AndroidClipboard(private val context: Context) : LocalClipboard {
+class AndroidClipboard(
+    private val context: Context,
+    private val watch: ClipboardWatch,
+) : LocalClipboard {
 
     private val manager = context.getSystemService(ClipboardManager::class.java)
 
@@ -36,7 +39,7 @@ class AndroidClipboard(private val context: Context) : LocalClipboard {
                 is ClipItem.Text -> ClipData.newPlainText(LABEL, clip.text)
                 is ClipItem.Image -> imageData(clip.bytes)
             }
-            withContext(Dispatchers.Main) { manager.setPrimaryClip(data) }
+            withContext(Dispatchers.Main) { watch.quietly { manager.setPrimaryClip(data) } }
         }.onFailure { Log.w("klip", "could not write the clipboard: ${it.javaClass.simpleName}") }
     }
 
