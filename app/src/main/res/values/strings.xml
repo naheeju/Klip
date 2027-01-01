@@ -61,7 +61,16 @@
     <string name="help_root_title">Pakai root (disaranin)</string>
     <string name="help_root_steps">1. Buka aplikasi root manager kamu, terus izinin Klip akses root.\n2. Tap tombol di bawah.\n3. Beres! Setelah HP restart juga tetap jalan.</string>
     <string name="help_adb_title">Tanpa root</string>
-    <string name="help_adb_steps">1. Nyalain USB debugging, terus colok ke komputer.\n2. Jalanin perintah di bawah ini.\n3. Buka klip dan izinin akses log perangkat.</string>
+    <string name="help_adb_intro">Cukup sekali aja, butuh laptop sama kabel data. Ikutin urut ya.</string>
+    <string name="help_adb_step_developer">1. Buka Setelan &gt; Tentang ponsel, tap \"Nomor bentukan\" 7 kali sampai muncul tulisan kamu sudah jadi pengembang. Di Xiaomi/POCO yang ditap \"Versi OS\".</string>
+    <string name="help_adb_step_debugging">2. Cari \"Opsi pengembang\" di Setelan, terus nyalain \"USB debugging\". Di Xiaomi/POCO nyalain juga \"USB debugging (Setelan keamanan)\".</string>
+    <string name="help_adb_step_install">3. Di laptop (Linux), pasang adb:</string>
+    <string name="help_adb_step_connect">4. Colok HP ke laptop. Kalau di HP muncul pertanyaan izinin USB debugging, tap Izinkan. Terus cek di laptop:</string>
+    <string name="help_adb_step_check">Harus ada HP kamu dengan tulisan \"device\". Kalau tulisannya \"unauthorized\", cek lagi layar HP. Kalau kosong, ganti kabel atau port.</string>
+    <string name="help_adb_step_grant">5. Jalanin tiga perintah ini satu-satu. Kalau gak muncul apa-apa, berarti berhasil.</string>
+    <string name="help_adb_step_open">6. Buka Klip lagi. Kalau muncul pertanyaan akses log perangkat, pilih izinkan.</string>
+    <string name="help_adb_step_restart">Abis HP restart, buka Klip sekali lagi dan izinin akses lognya. Perintah di atas gak perlu diulang, kecuali Klip dihapus terus dipasang lagi.</string>
+    <string name="help_adb_step_battery">Biar gak dimatiin sistem: set baterai Klip ke \"Tanpa batasan\", dan nyalain \"Mulai otomatis\" kalau HP kamu punya.</string>
     <string name="copy_no_root">Belum dapet akses root. Izinin Klip di aplikasi root manager kamu, terus coba lagi ya.</string>
     <string name="copy_root_failed">Gagal aktifin pakai root. Cek logcat dengan tag klip.</string>
     <string name="copy_root_active">Udah aktif pakai root. Gak perlu ngapa-ngapain lagi, termasuk abis HP restart.</string>

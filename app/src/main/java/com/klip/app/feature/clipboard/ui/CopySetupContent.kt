@@ -176,18 +176,52 @@ private fun CopyHelpSheet(
                         Text(stringResource(R.string.copy_root_button))
                     }
                 }
-                HelpSection(R.string.help_adb_title, R.string.help_adb_steps) {
-                    SelectionContainer {
-                        Text(
-                            "adb shell pm grant $pkg android.permission.READ_LOGS\n\n" +
-                                "adb shell appops set $pkg SYSTEM_ALERT_WINDOW allow\n\n" +
-                                "adb shell am force-stop $pkg",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                    }
+                HelpSection(R.string.help_adb_title, R.string.help_adb_intro) {
+                    AdbSteps(pkg)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AdbSteps(pkg: String) {
+    HelpText(R.string.help_adb_step_developer)
+    HelpText(R.string.help_adb_step_debugging)
+    HelpText(R.string.help_adb_step_install)
+    HelpCommand("sudo apt install adb")
+    HelpText(R.string.help_adb_step_connect)
+    HelpCommand("adb devices")
+    HelpText(R.string.help_adb_step_check)
+    HelpText(R.string.help_adb_step_grant)
+    HelpCommand("adb shell pm grant $pkg android.permission.READ_LOGS")
+    HelpCommand("adb shell appops set $pkg SYSTEM_ALERT_WINDOW allow")
+    HelpCommand("adb shell am force-stop $pkg")
+    HelpText(R.string.help_adb_step_open)
+    HelpText(R.string.help_adb_step_restart)
+    HelpText(R.string.help_adb_step_battery)
+}
+
+@Composable
+private fun HelpText(text: Int) {
+    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Selectable, so the command can be copied and sent to the laptop. */
+@Composable
+private fun HelpCommand(command: String) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        SelectionContainer {
+            Text(
+                command,
+                modifier = Modifier.padding(12.dp),
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+            )
         }
     }
 }
