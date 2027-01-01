@@ -64,7 +64,8 @@ class MediaStoreScreenshots(context: Context) : ScreenshotSource {
         arrayOf(MediaStore.Images.Media._ID),
         "${MediaStore.Images.Media.DATE_ADDED} >= ? AND ${MediaStore.Images.Media._ID} > ? " +
                 "AND ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?",
-        arrayOf(since.toString(), afterId.toString(), "%Screenshots%"),
+        // Also matches the singular "Screenshot" folder some ROMs use (seen on Infinix).
+        arrayOf(since.toString(), afterId.toString(), "%Screenshot%"),
         "${MediaStore.Images.Media._ID} DESC",
     )?.use { if (it.moveToFirst()) it.getLong(0) else null }
 }
